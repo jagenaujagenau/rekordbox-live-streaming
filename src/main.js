@@ -509,13 +509,22 @@ async function showStart(sets) {
     li.append(thumb, text, el("time", null, t.toLocaleDateString([], { month: "short", day: "numeric" })));
     return li;
   }));
+  $("empty-hint").hidden = sets.length > 0;
   // the most recent set's last cover tints the start screen
   setBackdrop(sets.find((s) => s.plays.length)?.plays.at(-1) ?? null);
+}
+
+// ---- New Set modal ----
+async function openNewSet() {
+  const open = (await listSets().catch(() => [])).find((s) => !s.ended_at);
+  $("new-set-note").textContent = open ? `Starting this ends “${open.name}”.` : "";
   const input = $("set-name");
   input.value = defaultName();
+  $("new-set-sheet").hidden = false;
   input.focus();
   input.select();
 }
+const closeNewSet = () => ($("new-set-sheet").hidden = true);
 
 function openSheet(s, kicker = "") {
   $("sheet-kicker").textContent = kicker;
@@ -676,7 +685,12 @@ window.addEventListener("DOMContentLoaded", async () => {
     const open = (await listSets()).find((s) => !s.ended_at);
     if (open) await endSet(open).catch(failed("save the set")); // one running set at a time
     const playing = playingDecks();
-    startSet(name).then((s) => enterSet(s, playing), failed("start the set"));
+    startSet(name).then((s) => (closeNewSet(), enterSet(s, playing)), failed("start the set"));
+  };
+  $("new-set-btn").onclick = openNewSet;
+  $("new-set-cancel").onclick = closeNewSet;
+  $("new-set-sheet").onclick = (e) => {
+    if (e.target === $("new-set-sheet")) closeNewSet();
   };
   $("end-btn").onclick = onEndClick;
   syncSettings = await loadSettings();
@@ -713,6 +727,8 @@ window.addEventListener("DOMContentLoaded", async () => {
   $("live-btn").onclick = () => select(selected);
   window.addEventListener("keydown", async (e) => {
     if (e.key === "Escape" && !$("settings").hidden) return closeSettings();
+    if (e.key === "Escape" && !$("new-set-sheet").hidden) return closeNewSet();
+    if (e.key === "n" && e.metaKey && !set) return (e.preventDefault(), openNewSet()); // ⌘N on the start screen
     if (e.target.closest?.("input, textarea")) return; // typing a set name
     if (e.key === "Escape" && endArmed) return disarmEnd();
     if (e.key === "Escape" && !$("sheet").hidden) return closeSheet();
