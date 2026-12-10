@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1e1b4b"/>
+      <stop offset="0.55" stop-color="#6d28d9"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.22"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="label" cx="0.35" cy="0.3" r="0.8">
+      <stop offset="0" stop-color="#fde68a"/>
+      <stop offset="0.6" stop-color="#fb923c"/>
+      <stop offset="1" stop-color="#f43f5e"/>
+    </radialGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.12"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.45" stop-color="#fff" stop-opacity="0.16"/>
+      <stop offset="0.55" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- squircle tile (macOS grid: 824 px tile on a 1024 canvas) -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gloss)"/>
+
+  <!-- the record, sliding out of the sleeve -->
+  <g transform="translate(604 410)">
+    <circle r="250" fill="#0c0c10"/>
+    <circle r="236" fill="none" stroke="#fff" stroke-opacity="0.07" stroke-width="3"/>
+    <circle r="214" fill="none" stroke="#fff" stroke-opacity="0.06" stroke-width="3"/>
+    <circle r="192" fill="none" stroke="#fff" stroke-opacity="0.07" stroke-width="3"/>
+    <circle r="170" fill="none" stroke="#fff" stroke-opacity="0.06" stroke-width="3"/>
+    <circle r="148" fill="none" stroke="#fff" stroke-opacity="0.07" stroke-width="3"/>
+    <circle r="126" fill="none" stroke="#fff" stroke-opacity="0.06" stroke-width="3"/>
+    <circle r="250" fill="url(#sheen)"/>
+    <circle r="92" fill="url(#label)"/>
+    <circle r="13" fill="#0c0c10"/>
+  </g>
+
+  <!-- glass sleeve with a waveform -->
+  <g transform="rotate(-7 440 620)">
+    <rect x="216" y="400" width="448" height="448" rx="64" fill="#1e1b4b" fill-opacity="0.35"/>
+    <rect x="216" y="400" width="448" height="448" rx="64" fill="url(#glass)" stroke="#fff" stroke-opacity="0.55" stroke-width="3"/>
+    <g fill="#fff" fill-opacity="0.92">
+      <rect x="276" y="640" width="22" height="80" rx="11"/>
+      <rect x="318" y="600" width="22" height="160" rx="11"/>
+      <rect x="360" y="560" width="22" height="240" rx="11"/>
+      <rect x="402" y="616" width="22" height="128" rx="11"/>
+      <rect x="444" y="580" width="22" height="200" rx="11"/>
+      <rect x="486" y="532" width="22" height="296" rx="11"/>
+      <rect x="528" y="604" width="22" height="152" rx="11"/>
+      <rect x="570" y="640" width="22" height="80" rx="11"/>
+    </g>
+  </g>
+</svg>
