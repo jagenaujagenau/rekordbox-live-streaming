@@ -105,7 +105,20 @@
           </div>
           <button class="glass-btn" id="sheet-done">Done</button>
         </header>
+        <div class="recap" id="recap">
+          <div class="recap-covers" id="recap-covers"></div>
+          <svg class="recap-curve" id="recap-curve" viewBox="0 0 480 64" preserveAspectRatio="none" aria-hidden="true">
+            <path class="area" /><path class="line" />
+          </svg>
+          <dl class="recap-tiles" id="recap-tiles"></dl>
+        </div>
         <ol class="list" id="sheet-list"></ol>
+        <footer class="sheet-foot recap-foot" id="recap-foot">
+          <p class="note ok" id="recap-note" role="status"></p>
+          <span class="spacer"></span>
+          <button type="button" class="glass-btn" id="copy-tracklist">Copy Tracklist</button>
+          <button type="button" class="glass-btn primary" id="save-recap">Save Image</button>
+        </footer>
       </section>
     </div>
 

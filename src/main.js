@@ -1,6 +1,7 @@
 import { checkUrl, explain, loadPassword, loadSettings, savePassword, saveSettings, startSync, stopSync, testConnection } from "./sync.js";
 import { coverUrl, storeCover } from "./covers.js";
-import { addPlay, defaultName, endSet, isStale, lastActivity, listSets, parseTime, rbTime, saveSet, startSet, summary } from "./sets.js";
+import { addPlay, defaultName, endSet, isStale, lastActivity, listSets, parseTime, rbTime, recap, saveSet, startSet, summary, tracklist } from "./sets.js";
+import { bpmSteps, recapImage, tiles } from "./recap.js";
 
 const { invoke, convertFileSrc } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
@@ -152,6 +153,39 @@ function deckCard(p) {
   card.deck = { card, sleeve, glow, vinyl, path: p.path, length: p.length, wave, fill, elapsed, remaining, sec: -1, data: null };
   loadWave(p.path).then((w) => (card.deck.data = w));
   return card;
+}
+
+// Transition moment: cards that stay glide to their new place (FLIP), a finished track's card slides away
+// where it stood, and when a mix ends the remaining record takes the spotlight with a flare across its waveform.
+function handOff(box, first, next, gone, mixEnded) {
+  const origin = box.getBoundingClientRect();
+  for (const card of next) {
+    const a = first.get(card);
+    if (!a) continue;
+    const b = card.getBoundingClientRect();
+    const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.bottom - b.bottom, k = a.width / b.width;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(k - 1) < 0.01) continue;
+    card.style.transition = "none";
+    card.style.transform = `translate(${dx}px, ${dy}px) scale(${k}) rotate(var(--tilt))`;
+    void card.offsetWidth;
+    card.style.transition = card.style.transform = "";
+  }
+  for (const card of gone) {
+    const a = first.get(card);
+    Object.assign(card.style, { left: `${a.left - origin.left}px`, top: `${a.top - origin.top}px`, width: `${a.width}px` });
+    card.classList.remove("spinning", "drop"); // the record slides back into its sleeve as it leaves
+    card.classList.add("leaving");
+    card.addEventListener("animationend", (e) => e.target === card && card.remove());
+    setTimeout(() => card.remove(), 1500); // animations don't run while the window is hidden
+    box.append(card);
+  }
+  if (mixEnded && gone.length && next[0]) {
+    const star = next[0];
+    star.classList.remove("spotlight");
+    void star.offsetWidth;
+    star.classList.add("spotlight");
+    setTimeout(() => star.classList.remove("spotlight"), 1600);
+  }
 }
 
 function placeCard(card, role, tilt) {
@@ -326,12 +360,18 @@ function renderHero() {
     if (changed) {
       // keep cards that are still on screen so only the new record drops in
       const box = $("mix-decks");
-      const kept = new Map([...box.children].map((c) => [c.deck.path, c]));
-      box.replaceChildren(...cards.map(([p, role, tilt]) => {
+      const before = [...box.children].filter((c) => !c.classList.contains("leaving"));
+      const kept = new Map(before.map((c) => [c.deck.path, c]));
+      const first = new Map(before.map((c) => [c, c.getBoundingClientRect()]));
+      const next = cards.map(([p, role, tilt]) => {
         const card = kept.get(p.path) ?? deckCard(p);
         placeCard(card, role, tilt);
         return card;
-      }));
+      });
+      const gone = before.filter((c) => !next.includes(c));
+      box.replaceChildren(...next);
+      box.classList.toggle("solo", next.length === 1);
+      handOff(box, first, next, gone, s.kind === "deck");
       setBackdrop(...cards.map(([p]) => p));
     }
   } else if (s.p) {
@@ -534,8 +574,53 @@ function openSheet(s, kicker = "") {
   $("sheet-meta").textContent = `${t.toLocaleDateString([], { weekday: "long", month: "short", day: "numeric" })} · ${statsText(summary(s))}`;
   renderTracks($("sheet-list"), [...s.plays].reverse());
   if (!s.plays.length) $("sheet-list").append(el("li", "day", "No tracks were logged in this set."));
+  renderRecap(s);
   $("sheet").hidden = false;
   $("sheet-done").focus();
+}
+
+function renderRecap(s) {
+  const has = s.plays.length > 0;
+  $("recap").hidden = $("recap-foot").hidden = !has;
+  $("recap-note").textContent = "";
+  if (!has) return;
+  const r = recap(s);
+  $("recap-covers").replaceChildren(...s.plays.slice(0, 8).map((p, i) => {
+    const c = el("div", "thumb");
+    c.style.setProperty("--i", i);
+    coverStyle(p, c);
+    return c;
+  }));
+  const pts = bpmSteps(r, 480, 56).map(([x, y]) => [x, y + 4]);
+  const line = pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`).join("");
+  $("recap-curve").querySelector(".line").setAttribute("d", line);
+  $("recap-curve").querySelector(".area").setAttribute("d", pts.length ? `${line}L${pts.at(-1)[0]},64L${pts[0][0]},64Z` : "");
+  $("recap-tiles").replaceChildren(...tiles(r).map(([value, label]) => {
+    const d = el("div");
+    d.append(el("dd", null, value), el("dt", null, label));
+    return d;
+  }));
+  const note = (text, ok = true) => {
+    $("recap-note").textContent = text;
+    $("recap-note").classList.toggle("ok", ok);
+    $("recap-note").classList.toggle("error", !ok);
+  };
+  const save = (name, bytes) => invoke("save_export", bytes, { headers: { name: encodeURIComponent(name) } });
+  $("copy-tracklist").onclick = async () => {
+    await invoke("copy_text", { text: tracklist(s) }).then(() => note("Tracklist copied"), (e) => note(String(e), false));
+  };
+  $("save-recap").onclick = async () => {
+    $("save-recap").disabled = true;
+    try {
+      await save(`${s.name}.png`, new Uint8Array(await (await recapImage(s)).arrayBuffer()));
+      note("Saved to Downloads");
+    } catch (e) {
+      console.error(e);
+      note("Couldn't save the image", false);
+    } finally {
+      $("save-recap").disabled = false;
+    }
+  };
 }
 const closeSheet = () => ($("sheet").hidden = true);
 

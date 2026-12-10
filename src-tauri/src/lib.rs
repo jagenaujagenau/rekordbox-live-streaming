@@ -2,6 +2,7 @@ mod decks;
 mod waveform;
 mod controller;
 mod secrets;
+mod export;
 use lofty::prelude::*;
 use lofty::picture::PictureType;
 use rusqlite::{Connection, OpenFlags};
@@ -216,7 +217,7 @@ pub fn run() {
             thread::spawn(move || decks::watch_loop(handle, deck_art));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![follow_history, decks::current_decks, waveform::waveform, controller::controller, secrets::save_password, secrets::load_password])
+        .invoke_handler(tauri::generate_handler![follow_history, decks::current_decks, waveform::waveform, controller::controller, secrets::save_password, secrets::load_password, export::save_export, export::copy_text])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

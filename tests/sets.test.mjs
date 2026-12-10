@@ -53,4 +53,16 @@ assert.deepEqual(merged.plays.map((p) => p.rb_id), ["other-device", "local"], "b
 assert.equal(d._rev, merged._rev, "local copy is current again");
 const [x, y] = await Promise.all([S.startSet("Mac 1"), S.startSet("Mac 2")]);
 assert.notEqual(x._id, y._id, "sets started at the same moment stay separate");
+const tl = { started_at: "2026-12-10 21:00:00.000 +00:00", plays: [
+  { played_at: "2026-12-10 20:59:50.000 +00:00", artist: "Joined", title: "Already Playing", bpm: 120, genre: "House" },
+  { played_at: "2026-12-10 21:04:05.000 +00:00", artist: "B", title: "Two", bpm: 124, genre: "Techno" },
+  { played_at: "2026-12-10 21:30:00.000 +00:00", title: "Three", bpm: 0, genre: "Techno" },
+] };
+assert.equal(S.tracklist(tl), "00:00 Joined - Already Playing\n04:05 B - Two\n30:00 Unknown Artist - Three", "clamped to the set start");
+tl.plays.push({ played_at: "2026-12-10 22:02:03.000 +00:00", artist: "B", title: "Four", bpm: 130 });
+assert.match(S.tracklist(tl), /^0:00:00 Joined.*\n1:02:03 B - Four$/s, "hours once the set passes one");
+const r = S.recap(tl, Date.parse("2026-12-10T22:10:00Z"));
+assert.deepEqual([r.tracks, r.artist, r.genre, r.bpmMin, r.bpmMax], [4, "B", "Techno", 120, 130]);
+assert.deepEqual(r.curve.map((c) => c.t), [0, 245, 3723], "tracks without BPM leave no point");
+assert.equal(S.recap({ started_at: tl.started_at, plays: [] }).artist, "");
 console.log("sets.js: all checks passed");

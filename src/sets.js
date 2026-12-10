@@ -95,3 +95,38 @@ export function addPlay(set, p) {
   set.plays.sort((a, b) => (a.played_at < b.played_at ? -1 : 1));
   return save(set);
 }
+
+const stamp = (sec, long) => {
+  const [h, m, s] = [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), Math.floor(sec % 60)];
+  const two = (n) => String(n).padStart(2, "0");
+  return long ? `${h}:${two(m)}:${two(s)}` : `${two(m)}:${two(s)}`;
+};
+const offsetSec = (set, p) => Math.max(0, (parseTime(p.played_at) - parseTime(set.started_at)) / 1000);
+
+/** Timestamped tracklist ("00:00 Artist - Title"), timed from the set's start, in the format Mixcloud and 1001Tracklists take. */
+export function tracklist(set) {
+  const long = set.plays.some((p) => offsetSec(set, p) >= 3600);
+  return set.plays
+    .map((p) => `${stamp(offsetSec(set, p), long)} ${p.artist || "Unknown Artist"} - ${p.title || "Untitled"}`)
+    .join("\n");
+}
+
+const mostCommon = (values) => {
+  const counts = new Map();
+  for (const v of values) if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
+  return [...counts].reduce((best, e) => (e[1] > (best?.[1] ?? 0) ? e : best), null)?.[0] ?? "";
+};
+
+/** Set stats for the recap card: summary plus top artist/genre, BPM range and the BPM curve over the set. */
+export function recap(set, now = Date.now()) {
+  const curve = set.plays.filter((p) => p.bpm).map((p) => ({ t: offsetSec(set, p), bpm: p.bpm }));
+  const bpms = curve.map((c) => c.bpm);
+  return {
+    ...summary(set, now),
+    artist: mostCommon(set.plays.map((p) => p.artist)),
+    genre: mostCommon(set.plays.map((p) => p.genre)),
+    bpmMin: bpms.length ? Math.round(Math.min(...bpms)) : 0,
+    bpmMax: bpms.length ? Math.round(Math.max(...bpms)) : 0,
+    curve,
+  };
+}
